@@ -1,7 +1,18 @@
-"""Tests for the COinS span generator."""
+"""Tests for the COinS span generator.
 
+Most tests call coins.py's functions on small CSV files written to a
+temporary folder. The tests at the end run coins.py as a script, the way an
+editor or the GitHub Actions workflow does, in a copy of the repo layout.
+Two tests read the committed CSV files, to catch a hand edit that breaks them.
+"""
+
+import argparse
+import csv
 import html
 import re
+import shutil
+import subprocess
+import sys
 from urllib.parse import unquote
 
 import pytest
@@ -40,7 +51,10 @@ def test_byline_keeps_a_hyphenated_surname():
 
 
 def test_byline_with_two_authors():
-    assert coins.byline_authors("Ana Ruiz and Ben Okafor") == ["Ruiz, Ana", "Okafor, Ben"]
+    assert coins.byline_authors("Ana Ruiz and Ben Okafor") == [
+        "Ruiz, Ana",
+        "Okafor, Ben",
+    ]
 
 
 def test_byline_with_three_authors_and_a_serial_comma():
@@ -59,8 +73,24 @@ def test_byline_with_a_single_name():
     assert coins.byline_authors("Prince") == ["Prince"]
 
 
+def test_byline_ignores_spaces_around_it():
+    assert coins.byline_authors("  Ana Ruiz and Ben Okafor ") == [
+        "Ruiz, Ana",
+        "Okafor, Ben",
+    ]
+
+
 def test_empty_byline_has_no_authors():
     assert coins.byline_authors("") == []
+
+
+# Authors from coins_authors.csv
+
+
+def test_author_overrides_ignore_a_trailing_semicolon(tmp_path):
+    path = tmp_path / "coins_authors.csv"
+    path.write_text('path,authors\n1/editorial,"Eaton, Mark; "\n', encoding="utf-8")
+    assert coins.read_author_overrides(path) == {"1/editorial": ["Eaton, Mark"]}
 
 
 # Spans
@@ -143,31 +173,67 @@ def test_span_can_hold_a_zero_width_space():
 
 # Generating an issue
 
+HEADER = "path,kind,manifold_id,category,title,subtitle,target\n"
+
 
 def write_links(tmp_path, rows_csv):
     path = tmp_path / "links.csv"
-    path.write_text(
-        "path,kind,manifold_id,category,title,subtitle,target\n" + rows_csv,
-        encoding="utf-8",
-    )
+    path.write_text(HEADER + rows_csv, encoding="utf-8")
     return path
 
 
 LINKS = (
-    "1,issue,p1,,\"Humanities Methods in Librarianship, no. 1\",,https://x/p\n"
+    '1,issue,p1,,"Humanities Methods in Librarianship, no. 1",,https://x/p\n'
     "1/one,text,t1,Peer Reviewed,First Title,Ana Ruiz,https://x/read/one\n"
     "1/editorial,text,t2,Editorial,Editorial,,https://x/read/ed\n"
     "2/next,text,t3,Peer Reviewed,Next Issue,Cy Tran,https://x/read/next\n"
 )
 
+# The exact text an editor pastes for issue 1 of LINKS, dated 2026. Written
+# out by hand, not generated: each value is percent-encoded (space %20,
+# comma %2C, colon %3A, slash %2F), the pairs are joined with &, and the
+# result is HTML-escaped for the title attribute, so & becomes &amp;.
+ISSUE_1_SPANS = (
+    "<!-- 1/one: First Title -->\n"
+    '<span class="Z3988" title="ctx_ver=Z39.88-2004'
+    "&amp;rft_val_fmt=info%3Aofi%2Ffmt%3Akev%3Amtx%3Ajournal"
+    "&amp;rft.genre=article"
+    "&amp;rft.atitle=First%20Title"
+    "&amp;rft.jtitle=Humanities%20Methods%20in%20Librarianship"
+    "&amp;rft.issue=1"
+    "&amp;rft.date=2026"
+    "&amp;rft.au=Ruiz%2C%20Ana"
+    "&amp;rft_id=https%3A%2F%2Fx%2Fread%2Fone"
+    "&amp;rft.language=en"
+    '"></span>\n'
+    "\n"
+    "<!-- 1/editorial: Editorial -->\n"
+    '<span class="Z3988" title="ctx_ver=Z39.88-2004'
+    "&amp;rft_val_fmt=info%3Aofi%2Ffmt%3Akev%3Amtx%3Ajournal"
+    "&amp;rft.genre=article"
+    "&amp;rft.atitle=Editorial"
+    "&amp;rft.jtitle=Humanities%20Methods%20in%20Librarianship"
+    "&amp;rft.issue=1"
+    "&amp;rft.date=2026"
+    "&amp;rft_id=https%3A%2F%2Fx%2Fread%2Fed"
+    "&amp;rft.language=en"
+    '"></span>\n'
+)
 
-def test_generate_makes_one_span_per_text_in_the_issue(tmp_path):
+
+def test_generate_gives_the_exact_spans_to_paste(tmp_path):
     output, _ = coins.generate(
-        1, "2026-10-23", write_links(tmp_path, LINKS), tmp_path / "none.csv"
+        1, "2026", write_links(tmp_path, LINKS), tmp_path / "none.csv"
     )
-    assert output.count('class="Z3988"') == 2
-    assert "<!-- 1/one: First Title -->" in output
-    assert "Next%20Issue" not in output
+    assert output == ISSUE_1_SPANS
+
+
+def test_generate_leaves_out_texts_from_issue_10(tmp_path):
+    links = LINKS + "10/later,text,t9,Essay,Later Title,Ana Ruiz,https://x/read/l\n"
+    output, _ = coins.generate(
+        1, None, write_links(tmp_path, links), tmp_path / "none.csv"
+    )
+    assert "10/later" not in output
 
 
 def test_generate_warns_about_a_text_without_authors(tmp_path):
@@ -181,29 +247,31 @@ def test_generate_warns_about_a_text_without_authors(tmp_path):
 def test_generate_prefers_authors_from_coins_authors_csv(tmp_path):
     authors = tmp_path / "coins_authors.csv"
     authors.write_text(
-        "path,authors\n1/editorial,\"Eaton, Mark; de la Cruz, Ana\"\n", encoding="utf-8"
+        'path,authors\n1/editorial,"Eaton, Mark; de la Cruz, Ana"\n', encoding="utf-8"
     )
-    output, warnings = coins.generate(
-        1, None, write_links(tmp_path, LINKS), authors
-    )
+    output, warnings = coins.generate(1, None, write_links(tmp_path, LINKS), authors)
     assert warnings == []
     assert "rft.au=Eaton%2C%20Mark&amp;rft.au=de%20la%20Cruz%2C%20Ana" in output
 
 
 def test_generate_warns_about_a_plus_sign_zotero_would_drop(tmp_path):
-    links = LINKS + "1/plus,text,t5,Essay,C++ in the Library,Ana Ruiz,https://x/read/p\n"
+    links = (
+        LINKS + "1/plus,text,t5,Essay,C++ in the Library,Ana Ruiz,https://x/read/p\n"
+    )
     _, warnings = coins.generate(1, None, write_links(tmp_path, links), tmp_path / "x")
     assert any(w.startswith("1/plus:") for w in warnings)
 
 
 def test_generate_stops_for_an_issue_with_no_texts(tmp_path):
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit, match="issue 3"):
         coins.generate(3, None, write_links(tmp_path, LINKS), tmp_path / "none.csv")
 
 
-def test_comments_never_contain_a_double_hyphen(tmp_path):
+def test_comment_turns_a_double_hyphen_into_a_dash(tmp_path):
+    # "--" can't appear inside an HTML comment.
     links = LINKS + "1/dash,text,t4,Essay,Before--After,Ana Ruiz,https://x/read/d\n"
     output, _ = coins.generate(1, None, write_links(tmp_path, links), tmp_path / "x")
+    assert "<!-- 1/dash: Before–After -->" in output
     for comment in re.findall(r"<!--(.*?)-->", output, re.S):
         assert "--" not in comment
 
@@ -221,42 +289,54 @@ def test_read_links_stops_when_a_needed_column_is_missing(tmp_path):
 
 
 def test_read_links_stops_on_an_unquoted_comma(tmp_path):
-    path = write_links(tmp_path, "1/a,text,t1,Essay,Title, With Comma,Ana Ruiz,https://x\n")
+    path = write_links(
+        tmp_path, "1/a,text,t1,Essay,Title, With Comma,Ana Ruiz,https://x\n"
+    )
     with pytest.raises(SystemExit, match="1/a"):
         coins.read_links(path)
-
-
-def test_links_csv_is_found_next_to_coins():
-    assert coins.LINKS_CSV.parent.name == "_shortener"
-    assert coins.LINKS_CSV.parent.parent == coins.COINS_DIR.parent
 
 
 def test_issue_number_accepts_1():
     assert coins.issue_number("1") == 1
 
 
-def test_issue_number_refuses_0_and_words():
-    for bad in ("0", "-1", "one"):
-        with pytest.raises(Exception):
-            coins.issue_number(bad)
+@pytest.mark.parametrize("text", ["0", "-1", "one", ""])
+def test_issue_number_refuses_anything_but_1_and_up(text):
+    with pytest.raises(argparse.ArgumentTypeError):
+        coins.issue_number(text)
 
 
-def test_publication_date_accepts_a_year():
-    assert coins.publication_date("2026") == "2026"
+@pytest.mark.parametrize("text", ["2026", "2026-10-23"])
+def test_publication_date_accepts_a_year_or_a_full_date(text):
+    assert coins.publication_date(text) == text
 
 
-def test_publication_date_accepts_a_full_date():
-    assert coins.publication_date("2026-10-23") == "2026-10-23"
+@pytest.mark.parametrize("text", ["10/23/2026", "2026-1-5", "26", "Oct 2026"])
+def test_publication_date_refuses_another_format(text):
+    with pytest.raises(argparse.ArgumentTypeError):
+        coins.publication_date(text)
 
 
-def test_publication_date_refuses_another_format():
-    with pytest.raises(Exception):
-        coins.publication_date("10/23/2026")
+# The committed CSV files
 
 
-def test_committed_links_csv_makes_spans_for_issue_1():
-    output, _ = coins.generate(1, "2026-10-23")
-    assert output.count('class="Z3988"') == 11
+def test_every_text_in_the_committed_links_csv_gets_a_span():
+    # Lists the texts with the csv module, not coins.read_links, and names no
+    # counts, so adding a text can't break this test but losing one can.
+    with open(coins.LINKS_CSV, newline="", encoding="utf-8") as f:
+        texts = [row["path"] for row in csv.DictReader(f) if row["kind"] == "text"]
+    by_issue = {}
+    for path in texts:
+        by_issue.setdefault(int(path.split("/")[0]), []).append(path)
+    for issue, paths in by_issue.items():
+        output, _ = coins.generate(issue, "2026")
+        assert re.findall(r"<!-- (\S+): ", output) == paths
+
+
+def test_committed_issue_dates_cover_every_issue_in_links_csv():
+    dates = coins.read_issue_dates(coins.ISSUE_DATES_CSV)
+    for issue in coins.issues_in(coins.read_links(coins.LINKS_CSV)):
+        assert str(issue) in dates, f"add issue {issue} to issue_dates.csv"
 
 
 # Writing every issue (what the GitHub Actions workflow runs)
@@ -273,6 +353,17 @@ def test_issues_in_lists_each_issue_with_texts_once(tmp_path):
     assert coins.issues_in(rows) == [1, 2]
 
 
+def test_issue_dates_ignore_spaces_around_values(tmp_path):
+    assert coins.read_issue_dates(write_dates(tmp_path, " 1 , 2026 \n")) == {
+        "1": "2026"
+    }
+
+
+def test_issue_dates_refuse_a_badly_formatted_date(tmp_path):
+    with pytest.raises(SystemExit, match="issue 1"):
+        coins.read_issue_dates(write_dates(tmp_path, "1,Oct 2026\n"))
+
+
 def test_write_all_writes_one_file_per_issue(tmp_path):
     spans = tmp_path / "spans"
     coins.write_all(
@@ -282,7 +373,7 @@ def test_write_all_writes_one_file_per_issue(tmp_path):
         spans,
     )
     assert sorted(p.name for p in spans.iterdir()) == ["1.html", "2.html"]
-    assert "rft.date=2026&amp;" in (spans / "1.html").read_text(encoding="utf-8")
+    assert (spans / "1.html").read_text(encoding="utf-8") == ISSUE_1_SPANS
     assert "rft.date=2027&amp;" in (spans / "2.html").read_text(encoding="utf-8")
 
 
@@ -296,6 +387,29 @@ def test_write_all_warns_about_an_issue_without_a_date(tmp_path):
     )
     assert any(w.startswith("issue 2:") for w in warnings)
     assert "rft.date" not in (spans / "2.html").read_text(encoding="utf-8")
+
+
+def test_write_all_works_without_an_issue_dates_file(tmp_path):
+    spans = tmp_path / "spans"
+    warnings = coins.write_all(
+        write_links(tmp_path, LINKS),
+        tmp_path / "none.csv",
+        tmp_path / "no_dates.csv",
+        spans,
+    )
+    assert any(w.startswith("issue 1:") for w in warnings)
+    assert any(w.startswith("issue 2:") for w in warnings)
+    assert "rft.date" not in (spans / "1.html").read_text(encoding="utf-8")
+
+
+def test_write_all_passes_on_warnings_about_texts(tmp_path):
+    warnings = coins.write_all(
+        write_links(tmp_path, LINKS),
+        tmp_path / "none.csv",
+        write_dates(tmp_path, "1,2026\n2,2027\n"),
+        tmp_path / "spans",
+    )
+    assert any(w.startswith("1/editorial:") for w in warnings)
 
 
 def test_write_all_passes_the_zero_width_space_through(tmp_path):
@@ -324,12 +438,72 @@ def test_write_all_is_stable_when_run_twice(tmp_path):
     assert (spans / "1.html").read_text(encoding="utf-8") == first
 
 
-def test_issue_dates_refuse_a_badly_formatted_date(tmp_path):
-    with pytest.raises(SystemExit, match="issue 1"):
-        coins.read_issue_dates(write_dates(tmp_path, "1,Oct 2026\n"))
+# Running coins.py as a script
 
 
-def test_committed_issue_dates_cover_every_issue_in_links_csv():
-    dates = coins.read_issue_dates(coins.ISSUE_DATES_CSV)
-    for issue in coins.issues_in(coins.read_links(coins.LINKS_CSV)):
-        assert str(issue) in dates, f"add issue {issue} to issue_dates.csv"
+def run_coins(tmp_path, *args, dates="1,2026\n2,2027\n"):
+    """Run coins.py the way an editor or the workflow does, in a copy of the
+    repo layout: _coins/src/coins.py next to _shortener/links.csv (holding
+    LINKS) and _coins/issue_dates.csv. Nothing in the real repo is touched."""
+    src = tmp_path / "_coins" / "src"
+    src.mkdir(parents=True)
+    shutil.copy(coins.__file__, src / "coins.py")
+    write_dates(tmp_path / "_coins", dates)
+    (tmp_path / "_shortener").mkdir()
+    write_links(tmp_path / "_shortener", LINKS)
+    return subprocess.run(
+        [sys.executable, str(src / "coins.py"), *args],
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+    )
+
+
+def test_script_prints_the_spans_for_one_issue(tmp_path):
+    result = run_coins(tmp_path, "1", "--date", "2026")
+    assert result.returncode == 0
+    assert result.stdout == ISSUE_1_SPANS
+
+
+def test_script_prints_notes_separately_from_the_spans(tmp_path):
+    result = run_coins(tmp_path, "1", "--date", "2026")
+    assert "Note: 1/editorial:" in result.stderr
+    assert "Note:" not in result.stdout
+
+
+def test_script_can_also_save_the_spans_to_a_file(tmp_path):
+    out = tmp_path / "spans-for-issue-1.html"
+    result = run_coins(tmp_path, "1", "--date", "2026", "--out", str(out))
+    assert out.read_text(encoding="utf-8") == ISSUE_1_SPANS
+    assert result.stdout == ISSUE_1_SPANS
+
+
+def test_script_puts_a_zero_width_space_in_spans_on_request(tmp_path):
+    result = run_coins(tmp_path, "1", "--zwsp")
+    assert result.stdout.count(">&#8203;</span>") == 2
+
+
+def test_script_writes_every_issue_with_dates_from_issue_dates_csv(tmp_path):
+    result = run_coins(tmp_path, "--write")
+    spans = tmp_path / "_coins" / "spans"
+    assert result.returncode == 0
+    assert sorted(p.name for p in spans.iterdir()) == ["1.html", "2.html"]
+    assert (spans / "1.html").read_text(encoding="utf-8") == ISSUE_1_SPANS
+
+
+@pytest.mark.parametrize(
+    "args",
+    [["--write", "1"], ["--write", "--date", "2026"], ["--write", "--out", "x.html"]],
+)
+def test_script_refuses_write_with_an_issue_date_or_out(tmp_path, args):
+    result = run_coins(tmp_path, *args)
+    assert result.returncode == 2
+    assert "--write covers every issue" in result.stderr
+    assert not (tmp_path / "_coins" / "spans").exists()
+
+
+@pytest.mark.parametrize("args", [[], ["0"], ["1", "--date", "10/23/2026"]])
+def test_script_refuses_missing_or_bad_arguments(tmp_path, args):
+    result = run_coins(tmp_path, *args)
+    assert result.returncode == 2
+    assert result.stdout == ""
