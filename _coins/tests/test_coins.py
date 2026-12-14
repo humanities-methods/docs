@@ -276,7 +276,7 @@ def test_generate_skips_a_text_with_no_category_and_says_so(tmp_path):
     )
     assert output == ISSUE_1_SPANS
     [note] = [w for w in warnings if w.startswith("1/call:")]
-    assert "_shortener/links.csv" in note
+    assert "in a category on Manifold" in note
 
 
 def test_generate_stops_for_an_issue_whose_texts_all_lack_a_category(tmp_path):
@@ -284,7 +284,7 @@ def test_generate_stops_for_an_issue_whose_texts_all_lack_a_category(tmp_path):
     with pytest.raises(SystemExit, match="issue 3") as stop:
         coins.generate(3, None, write_links(tmp_path, links), tmp_path / "none.csv")
     assert "3/call" in str(stop.value)
-    assert "category" in str(stop.value)
+    assert "in a category on Manifold" in str(stop.value)
 
 
 def test_comment_turns_a_double_hyphen_into_a_dash(tmp_path):

@@ -129,8 +129,9 @@ def uncategorized_note(row):
     no span, and how to give it one if it's really an article."""
     return (
         f"{row['path']}: no category, so it gets no span (right for a call for"
-        " papers). If it's an article, put its category, such as Peer"
-        " Reviewed, in the category column of _shortener/links.csv."
+        " papers). If it's an article, put it in a category on Manifold; the"
+        ' next "Build short links" run copies the category to links.csv and'
+        " this text gets its span."
     )
 
 
@@ -149,8 +150,9 @@ def generate(issue, date, csv_path=LINKS_CSV, authors_csv=AUTHORS_CSV, filler=""
         paths = ", ".join(row["path"] for row in skipped)
         sys.exit(
             f"No spans for issue {issue}: its texts ({paths}) have no category,"
-            " so none is an article. If one is, put its category, such as Peer"
-            " Reviewed, in the category column of _shortener/links.csv."
+            " so none is an article. If one is, put it in a category on"
+            ' Manifold; the next "Build short links" run copies the category'
+            " to links.csv."
         )
     blocks, warnings = [], [uncategorized_note(row) for row in skipped]
     for row in texts:
