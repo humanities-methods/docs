@@ -267,6 +267,26 @@ def test_generate_stops_for_an_issue_with_no_texts(tmp_path):
         coins.generate(3, None, write_links(tmp_path, LINKS), tmp_path / "none.csv")
 
 
+def test_generate_skips_a_text_with_no_category_and_says_so(tmp_path):
+    # A text in no Manifold category, such as a call for papers, isn't an
+    # article, but an article left out of a category by mistake looks the same.
+    links = LINKS + "1/call,text,t6,,Call for Papers,Ed Board,https://x/read/call\n"
+    output, warnings = coins.generate(
+        1, "2026", write_links(tmp_path, links), tmp_path / "none.csv"
+    )
+    assert output == ISSUE_1_SPANS
+    [note] = [w for w in warnings if w.startswith("1/call:")]
+    assert "_shortener/links.csv" in note
+
+
+def test_generate_stops_for_an_issue_whose_texts_all_lack_a_category(tmp_path):
+    links = LINKS + "3/call,text,t6,,Call for Papers,Ed Board,https://x/read/call\n"
+    with pytest.raises(SystemExit, match="issue 3") as stop:
+        coins.generate(3, None, write_links(tmp_path, links), tmp_path / "none.csv")
+    assert "3/call" in str(stop.value)
+    assert "category" in str(stop.value)
+
+
 def test_comment_turns_a_double_hyphen_into_a_dash(tmp_path):
     # "--" can't appear inside an HTML comment.
     links = LINKS + "1/dash,text,t4,Essay,Before--After,Ana Ruiz,https://x/read/d\n"
@@ -285,6 +305,15 @@ def test_read_links_stops_when_a_needed_column_is_missing(tmp_path):
     path = tmp_path / "links.csv"
     path.write_text("path,kind,title,target\n1/a,text,A,https://x\n", encoding="utf-8")
     with pytest.raises(SystemExit, match="subtitle"):
+        coins.read_links(path)
+
+
+def test_read_links_needs_the_category_column(tmp_path):
+    path = tmp_path / "links.csv"
+    path.write_text(
+        "path,kind,title,subtitle,target\n1/a,text,A,,https://x\n", encoding="utf-8"
+    )
+    with pytest.raises(SystemExit, match="category"):
         coins.read_links(path)
 
 
@@ -320,11 +349,15 @@ def test_publication_date_refuses_another_format(text):
 # The committed CSV files
 
 
-def test_every_text_in_the_committed_links_csv_gets_a_span():
+def test_every_text_with_a_category_in_the_committed_links_csv_gets_a_span():
     # Lists the texts with the csv module, not coins.read_links, and names no
     # counts, so adding a text can't break this test but losing one can.
     with open(coins.LINKS_CSV, newline="", encoding="utf-8") as f:
-        texts = [row["path"] for row in csv.DictReader(f) if row["kind"] == "text"]
+        texts = [
+            row["path"]
+            for row in csv.DictReader(f)
+            if row["kind"] == "text" and row["category"]
+        ]
     by_issue = {}
     for path in texts:
         by_issue.setdefault(int(path.split("/")[0]), []).append(path)
@@ -350,6 +383,12 @@ def write_dates(tmp_path, text):
 
 def test_issues_in_lists_each_issue_with_texts_once(tmp_path):
     rows = coins.read_links(write_links(tmp_path, LINKS))
+    assert coins.issues_in(rows) == [1, 2]
+
+
+def test_issues_in_leaves_out_an_issue_whose_texts_all_lack_a_category(tmp_path):
+    links = LINKS + "3/call,text,t6,,Call for Papers,Ed Board,https://x/read/call\n"
+    rows = coins.read_links(write_links(tmp_path, links))
     assert coins.issues_in(rows) == [1, 2]
 
 
@@ -410,6 +449,37 @@ def test_write_all_passes_on_warnings_about_texts(tmp_path):
         tmp_path / "spans",
     )
     assert any(w.startswith("1/editorial:") for w in warnings)
+
+
+def test_write_all_skips_an_issue_whose_texts_all_lack_a_category(tmp_path):
+    # Issue 3 has only a call for papers, so it needs no date yet.
+    links = LINKS + "3/call,text,t6,,Call for Papers,Ed Board,https://x/read/call\n"
+    spans = tmp_path / "spans"
+    warnings = coins.write_all(
+        write_links(tmp_path, links),
+        tmp_path / "none.csv",
+        write_dates(tmp_path, "1,2026\n2,2027\n"),
+        spans,
+    )
+    assert sorted(p.name for p in spans.iterdir()) == ["1.html", "2.html"]
+    assert [w for w in warnings if w.startswith("3/call:")] != []
+    assert not any(w.startswith("issue 3:") for w in warnings)
+
+
+def test_write_all_notes_each_text_with_no_category_once(tmp_path):
+    links = (
+        LINKS
+        + "1/call,text,t6,,Call for Papers,Ed Board,https://x/read/call\n"
+        + "3/call,text,t7,,Call for Papers,Ed Board,https://x/read/call-3\n"
+    )
+    warnings = coins.write_all(
+        write_links(tmp_path, links),
+        tmp_path / "none.csv",
+        write_dates(tmp_path, "1,2026\n2,2027\n"),
+        tmp_path / "spans",
+    )
+    assert len([w for w in warnings if w.startswith("1/call:")]) == 1
+    assert len([w for w in warnings if w.startswith("3/call:")]) == 1
 
 
 def test_write_all_passes_the_zero_width_space_through(tmp_path):

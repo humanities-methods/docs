@@ -3,7 +3,8 @@
 Reads _shortener/links.csv (the same list of texts the short links come
 from) and prints one <span class="Z3988"> per text in an issue, ready to paste
 into the article's HTML before it's ingested into Manifold. Nothing on the
-site is changed.
+site is changed. A text with no category, such as a call for papers, isn't an
+article: it gets no span, and a note says so.
 
     uv run python src/coins.py 1 --date 2026
 
@@ -32,7 +33,7 @@ LINKS_CSV = COINS_DIR.parent / "_shortener" / "links.csv"
 AUTHORS_CSV = COINS_DIR / "coins_authors.csv"
 ISSUE_DATES_CSV = COINS_DIR / "issue_dates.csv"
 SPANS_DIR = COINS_DIR / "spans"
-NEEDED_COLUMNS = {"path", "kind", "title", "subtitle", "target"}
+NEEDED_COLUMNS = {"path", "kind", "category", "title", "subtitle", "target"}
 
 JOURNAL_TITLE = "Humanities Methods in Librarianship"
 # Fill in once HML has an ISSN, e.g. "1234-5678"; left out of the spans while empty.
@@ -123,15 +124,35 @@ def issue_texts(rows, issue):
     ]
 
 
+def uncategorized_note(row):
+    """Explain why a text with no category, such as a call for papers, gets
+    no span, and how to give it one if it's really an article."""
+    return (
+        f"{row['path']}: no category, so it gets no span (right for a call for"
+        " papers). If it's an article, put its category, such as Peer"
+        " Reviewed, in the category column of _shortener/links.csv."
+    )
+
+
 def generate(issue, date, csv_path=LINKS_CSV, authors_csv=AUTHORS_CSV, filler=""):
-    """Return (output, warnings): a span per text with a comment naming it,
-    and notes about texts whose spans have no authors."""
+    """Return (output, warnings): a span per text with a category, with a
+    comment naming it, and notes about texts skipped for having no category
+    or whose spans have no authors."""
     rows = read_links(csv_path)
     overrides = read_author_overrides(authors_csv)
     texts = issue_texts(rows, issue)
     if not texts:
         sys.exit(f"links.csv has no texts for issue {issue}.")
-    blocks, warnings = [], []
+    skipped = [row for row in texts if not row["category"]]
+    texts = [row for row in texts if row["category"]]
+    if not texts:
+        paths = ", ".join(row["path"] for row in skipped)
+        sys.exit(
+            f"No spans for issue {issue}: its texts ({paths}) have no category,"
+            " so none is an article. If one is, put its category, such as Peer"
+            " Reviewed, in the category column of _shortener/links.csv."
+        )
+    blocks, warnings = [], [uncategorized_note(row) for row in skipped]
     for row in texts:
         authors = overrides.get(row["path"]) or byline_authors(row["subtitle"])
         if not authors:
@@ -168,8 +189,13 @@ def read_issue_dates(csv_path):
 
 
 def issues_in(rows):
-    """Return the issue numbers that have texts in links.csv, in order."""
-    numbers = {int(row["path"].split("/")[0]) for row in rows if row["kind"] == "text"}
+    """Return the issue numbers that have texts with a category in
+    links.csv, in order."""
+    numbers = {
+        int(row["path"].split("/")[0])
+        for row in rows
+        if row["kind"] == "text" and row["category"]
+    }
     return sorted(numbers)
 
 
@@ -180,12 +206,23 @@ def write_all(
     spans_dir=SPANS_DIR,
     filler="",
 ):
-    """Write spans/<issue>.html for every issue in links.csv. Return the
-    warnings, including one for each issue without a date."""
+    """Write spans/<issue>.html for every issue in links.csv with a text that
+    has a category. Return the warnings, including one for each issue without
+    a date and one for each text skipped for having no category."""
     dates = read_issue_dates(dates_csv)
     spans_dir.mkdir(parents=True, exist_ok=True)
-    warnings = []
-    for issue in issues_in(read_links(csv_path)):
+    rows = read_links(csv_path)
+    issues = issues_in(rows)
+    # generate() notes the texts it skips in the issues written below; an
+    # issue whose texts all lack a category isn't written, so note them here.
+    warnings = [
+        uncategorized_note(row)
+        for row in rows
+        if row["kind"] == "text"
+        and not row["category"]
+        and int(row["path"].split("/")[0]) not in issues
+    ]
+    for issue in issues:
         date = dates.get(str(issue))
         if not date:
             warnings.append(
