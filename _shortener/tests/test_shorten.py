@@ -8,6 +8,9 @@ saved on 2026-09-30:
 - project_issue_1.json: GET /api/v1/projects/{id}?include=texts,textCategories
   (trimmed to the texts and categories; user records removed)
 
+project_issue_2.json is the same request for issue 2, saved on 2026-12-14
+and trimmed the same way. Its only text, a call for papers, has no category.
+
 No test touches the network. Tests that need Manifold use the `manifold`
 fixture, which answers shorten.py's requests from those files, and any other
 attempt to reach the network fails the test.
@@ -344,6 +347,58 @@ def test_parse_texts_skips_unpublished_texts():
         ]
     }
     assert [text["title"] for text in shorten.parse_texts(project)] == ["Final"]
+
+
+def test_parse_texts_keeps_a_text_with_no_category():
+    texts = shorten.parse_texts(load_fixture("project_issue_2.json"))
+    assert [(text["title"], text["category"], text["target"]) for text in texts] == [
+        (
+            "Call for Papers: Issue 2",
+            "",
+            "https://cuny.manifoldapp.org/read/"
+            "call-for-papers-issue-2-e2d394c1-a129-4c08-8f99-2c8737e4b75a",
+        )
+    ]
+
+
+def published_text(text_id, position, category_id):
+    """A published text record from the project API, in the category with
+    this id, or in none when category_id is None."""
+    category = {"id": category_id} if category_id else None
+    return {
+        "id": text_id,
+        "type": "texts",
+        "attributes": {
+            "title": text_id,
+            "subtitlePlaintext": "",
+            "slug": text_id.lower(),
+            "published": True,
+            "position": position,
+        },
+        "relationships": {"category": {"data": category}},
+    }
+
+
+def test_parse_texts_lists_uncategorized_texts_after_every_category():
+    # Manifold's table of contents shows the uncategorized texts last,
+    # ordered by position like the texts in each category.
+    project = {
+        "included": [
+            {
+                "id": "c1",
+                "type": "categories",
+                "attributes": {"title": "Peer Reviewed", "position": 3},
+            },
+            published_text("Guidelines", 2, None),
+            published_text("Article", 5, "c1"),
+            published_text("Call", 1, None),
+        ]
+    }
+    assert [text["title"] for text in shorten.parse_texts(project)] == [
+        "Article",
+        "Call",
+        "Guidelines",
+    ]
 
 
 def test_current_targets_maps_the_issue_project_to_its_manifold_page():

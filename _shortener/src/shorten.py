@@ -63,13 +63,16 @@ def parse_issues(issues_response):
 
 def parse_texts(project_response):
     """Return an issue's published texts in table-of-contents order:
-    by category (Peer Reviewed, CREATIVE, ...), then position within it."""
+    by category (Peer Reviewed, CREATIVE, ...), then position within it.
+    Texts in no category, like a call for papers, come last, as on Manifold,
+    with an empty category."""
     included = project_response["included"]
     categories = {
         item["id"]: item["attributes"]
         for item in included
         if item["type"] == "categories"
     }
+    uncategorized = {"title": "", "position": float("inf")}
     texts = [
         item
         for item in included
@@ -77,7 +80,8 @@ def parse_texts(project_response):
     ]
 
     def category_of(text):
-        return categories[text["relationships"]["category"]["data"]["id"]]
+        category = text["relationships"]["category"]["data"]
+        return categories[category["id"]] if category else uncategorized
 
     texts.sort(
         key=lambda text: (category_of(text)["position"], text["attributes"]["position"])

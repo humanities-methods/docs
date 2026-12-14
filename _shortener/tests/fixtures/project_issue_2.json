@@ -1,0 +1,353 @@
+{
+  "data": {
+    "id": "7b3dd818-8f5b-4ca5-a2db-9b5fee748249",
+    "type": "projects",
+    "attributes": {
+      "abilities": {
+        "readDrafts": false,
+        "readLog": false,
+        "manageResources": false,
+        "createResources": false,
+        "manageResourceCollections": false,
+        "createResourceCollections": false,
+        "managePermissions": false,
+        "createPermissions": false,
+        "manageTexts": false,
+        "createTexts": false,
+        "manageTwitterQueries": false,
+        "createTwitterQueries": false,
+        "manageEvents": false,
+        "manageSocials": false,
+        "updateMakers": false,
+        "manageProjectExportations": false,
+        "createEntitlements": false,
+        "manageEntitlements": false,
+        "fullyRead": true,
+        "createProjectExportations": false,
+        "engagePublicly": false,
+        "create": false,
+        "read": true,
+        "update": false,
+        "delete": false
+      },
+      "title": "Humanities Methods in Librarianship, no. Issue 2",
+      "subtitle": null,
+      "subtitleFormatted": "",
+      "subtitlePlaintext": "",
+      "titleFormatted": "Humanities Methods in Librarianship, no. Issue 2",
+      "titlePlaintext": "Humanities Methods in Librarianship, no. Issue 2",
+      "publicationDate": null,
+      "createdAt": "2026-12-14T16:31:36.944Z",
+      "updatedAt": "2026-12-14T16:44:36.902Z",
+      "slug": "humanities-methods-in-librarianship-no-issue-2",
+      "avatarColor": "primary",
+      "avatarMeta": {
+        "small": {
+          "width": 320,
+          "height": 320
+        },
+        "smallSquare": {
+          "width": 320,
+          "height": 320
+        },
+        "smallLandscape": {
+          "width": 320,
+          "height": 200
+        },
+        "smallPortrait": {
+          "width": 200,
+          "height": 320
+        },
+        "medium": {
+          "width": 640,
+          "height": 640
+        },
+        "mediumSquare": {
+          "width": 640,
+          "height": 640
+        },
+        "mediumLandscape": {
+          "width": 640,
+          "height": 400
+        },
+        "mediumPortrait": {
+          "width": 400,
+          "height": 640
+        },
+        "large": {
+          "width": 320,
+          "height": 320
+        },
+        "largeLandscape": {
+          "width": 1280,
+          "height": 800
+        },
+        "original": {
+          "width": 320,
+          "height": 320
+        }
+      },
+      "draft": false,
+      "finished": false,
+      "creatorNames": "",
+      "orderedCollaboratorNames": "",
+      "recentlyUpdated": false,
+      "updated": false,
+      "avatarStyles": {
+        "small": "https://cdn.cuny.manifoldapp.org/store/project/7/b/3/7b3dd818-8f5b-4ca5-a2db-9b5fee748249/avatar/small-0d9a0097c1cf10eb05fdc6ea5a7cb46c.png",
+        "smallSquare": "https://cdn.cuny.manifoldapp.org/store/project/7/b/3/7b3dd818-8f5b-4ca5-a2db-9b5fee748249/avatar/small_square-ef47dd134f541e1e9546f21790fde726.png",
+        "smallLandscape": "https://cdn.cuny.manifoldapp.org/store/project/7/b/3/7b3dd818-8f5b-4ca5-a2db-9b5fee748249/avatar/small_landscape-ff26c074a101a6c84e9b05481daa501e.png",
+        "smallPortrait": "https://cdn.cuny.manifoldapp.org/store/project/7/b/3/7b3dd818-8f5b-4ca5-a2db-9b5fee748249/avatar/small_portrait-93df7c46fa7bc87426c034d52bd4bd86.png",
+        "medium": "https://cdn.cuny.manifoldapp.org/store/project/7/b/3/7b3dd818-8f5b-4ca5-a2db-9b5fee748249/avatar/medium-7e3f1b9f9c19018a6650512779c88676.png",
+        "mediumSquare": "https://cdn.cuny.manifoldapp.org/store/project/7/b/3/7b3dd818-8f5b-4ca5-a2db-9b5fee748249/avatar/medium_square-ece519b7772a411af4ffdff769aa1e72.png",
+        "mediumLandscape": "https://cdn.cuny.manifoldapp.org/store/project/7/b/3/7b3dd818-8f5b-4ca5-a2db-9b5fee748249/avatar/medium_landscape-4407af10da5775f6b85880d958fa9934.png",
+        "mediumPortrait": "https://cdn.cuny.manifoldapp.org/store/project/7/b/3/7b3dd818-8f5b-4ca5-a2db-9b5fee748249/avatar/medium_portrait-bcffbf7f1691783f89df4ace79481e18.png",
+        "large": "https://cdn.cuny.manifoldapp.org/store/project/7/b/3/7b3dd818-8f5b-4ca5-a2db-9b5fee748249/avatar/large-a8466b533f5c2ae8268ba55040d1fa3c.png",
+        "largeLandscape": "https://cdn.cuny.manifoldapp.org/store/project/7/b/3/7b3dd818-8f5b-4ca5-a2db-9b5fee748249/avatar/large_landscape-1be5d31dfc46e15ed54d4ba6dd9158eb.png",
+        "original": "https://cdn.cuny.manifoldapp.org/store/project/7/b/3/7b3dd818-8f5b-4ca5-a2db-9b5fee748249/avatar/157a298f3566432942c77e073474658e.png"
+      },
+      "avatarAltText": null,
+      "isJournalIssue": true,
+      "entitlementSubjectUrl": "gid://entitlements/Project/7b3dd818-8f5b-4ca5-a2db-9b5fee748249",
+      "markedForPurgeAt": null,
+      "collectedByCurrentUser": false,
+      "metadata": {
+        "rights": "Humanities Methods in Librarianship is licensed under a Creative Commons Attribution-NonCommercial 4.0 (CC BY-NC 4.0) International license, except where otherwise noted.",
+        "publisher": "City University of New York",
+        "publisherPlace": "New York, NY"
+      },
+      "metadataFormatted": {
+        "rights": "Humanities Methods in Librarianship is licensed under a Creative Commons Attribution-NonCommercial 4.0 (CC BY-NC 4.0) International license, except where otherwise noted.",
+        "publisher": "City University of New York",
+        "publisherPlace": "New York, NY"
+      },
+      "metadataProperties": [
+        "seriesTitle",
+        "containerTitle",
+        "isbn",
+        "issn",
+        "doi",
+        "originalPublisher",
+        "originalPublisherPlace",
+        "originalTitle",
+        "publisher",
+        "publisherPlace",
+        "version",
+        "seriesNumber",
+        "edition",
+        "issue",
+        "volume",
+        "rights",
+        "rightsTerritory",
+        "restrictions",
+        "rightsHolder",
+        "resourcesDoi",
+        "citationOverride",
+        "license"
+      ],
+      "externalIdentifier": null,
+      "heroStyles": {},
+      "heroAltText": null,
+      "coverStyles": {},
+      "coverAltText": null,
+      "hashtag": null,
+      "description": null,
+      "featured": false,
+      "restrictedAccess": false,
+      "openAccess": false,
+      "restrictedAccessHeading": null,
+      "restrictedAccessBody": null,
+      "restrictedAccessBodyFormatted": "",
+      "purchaseUrl": null,
+      "purchasePriceMoney": "$0.00",
+      "purchasePriceCurrency": null,
+      "purchasePrice": null,
+      "purchaseCallToAction": null,
+      "descriptionFormatted": "",
+      "descriptionPlaintext": "",
+      "resourceKinds": [],
+      "darkMode": false,
+      "imageCredits": null,
+      "imageCreditsFormatted": "",
+      "tagList": [],
+      "resourceCollectionsCount": 0,
+      "resourcesCount": 0,
+      "citations": {},
+      "hideActivity": false,
+      "standaloneMode": "disabled",
+      "downloadUrl": null,
+      "downloadCallToAction": null,
+      "pendingSlug": "humanities-methods-in-librarianship-no-issue-2",
+      "standaloneModePressBarText": null,
+      "standaloneModePressBarUrl": null,
+      "eventCount": 2,
+      "eventTypes": [
+        "text_added",
+        "project_created"
+      ],
+      "resourceTags": [],
+      "disableEngagement": false,
+      "journalIssueNumber": "2",
+      "journalIssuePendingSortTitle": null,
+      "journalVolumeNumber": null,
+      "socialDescription": null,
+      "socialTitle": null,
+      "socialImageStyles": {},
+      "excludeFromDirectory": false,
+      "license": null,
+      "licenseLabel": null,
+      "textsNav": [
+        {
+          "id": "39cc1823-d1e5-4fc0-bd4a-bae44cd20f4f",
+          "label": "Call for Papers: Issue 2"
+        }
+      ],
+      "journalNav": {
+        "id": "3d645582-2b7d-4ff6-8c63-e72872e86961",
+        "label": "Humanities Methods in Librarianship"
+      },
+      "journalIssuesNav": [],
+      "excludeFromOAI": false
+    },
+    "relationships": {
+      "creators": {
+        "data": []
+      },
+      "journal": {
+        "data": {
+          "id": "3d645582-2b7d-4ff6-8c63-e72872e86961",
+          "type": "journals"
+        }
+      },
+      "journalVolume": {
+        "data": null
+      },
+      "journalIssue": {
+        "data": {
+          "id": "28fff3cc-ce00-4f16-80c2-a37b34e57c27",
+          "type": "journalIssues"
+        }
+      },
+      "flattenedCollaborators": {
+        "data": []
+      },
+      "collaborators": {
+        "data": []
+      },
+      "texts": {
+        "data": [
+          {
+            "id": "39cc1823-d1e5-4fc0-bd4a-bae44cd20f4f",
+            "type": "texts"
+          }
+        ]
+      },
+      "publishedTexts": {
+        "data": [
+          {
+            "id": "39cc1823-d1e5-4fc0-bd4a-bae44cd20f4f",
+            "type": "texts"
+          }
+        ]
+      },
+      "textCategories": {
+        "data": []
+      },
+      "events": {
+        "data": [
+          {
+            "id": "f788bd16-9f96-41b5-b645-879d5736a8d2",
+            "type": "events"
+          },
+          {
+            "id": "072d4ea7-7e56-4e06-8278-d808b9b0c4fa",
+            "type": "events"
+          }
+        ]
+      },
+      "resourceCollections": {
+        "data": []
+      },
+      "resources": {
+        "data": []
+      },
+      "subjects": {
+        "data": []
+      },
+      "permittedUsers": {
+        "data": [
+          {
+            "id": "ebaf96ab-972d-4b66-9504-611697ed5e0a",
+            "type": "permittedUsers"
+          }
+        ]
+      },
+      "contentBlocks": {
+        "data": [
+          {
+            "id": "be79fe28-9f26-46fb-9d80-bcd9275a4818",
+            "type": "textsBlocks"
+          },
+          {
+            "id": "82d48a07-e06e-48b7-9240-e3d9c76c112d",
+            "type": "metadataBlocks"
+          }
+        ]
+      },
+      "actionCallouts": {
+        "data": []
+      },
+      "contributors": {
+        "data": []
+      }
+    },
+    "meta": {
+      "partial": false
+    }
+  },
+  "meta": {
+    "pagination": {
+      "skipped": true
+    }
+  },
+  "included": [
+    {
+      "id": "39cc1823-d1e5-4fc0-bd4a-bae44cd20f4f",
+      "type": "texts",
+      "attributes": {
+        "title": "Call for Papers: Issue 2",
+        "creatorNames": "",
+        "createdAt": "2026-12-14T16:36:11.005Z",
+        "updatedAt": "2026-12-14T16:44:36.890Z",
+        "published": true,
+        "annotationsCount": 0,
+        "highlightsCount": 0,
+        "age": 0,
+        "position": 1,
+        "publicationDate": null,
+        "subtitle": null,
+        "slug": "call-for-papers-issue-2-e2d394c1-a129-4c08-8f99-2c8737e4b75a",
+        "description": null,
+        "ignoreAccessRestrictions": false,
+        "titleFormatted": "Call for Papers: Issue 2",
+        "titlePlaintext": "Call for Papers: Issue 2",
+        "subtitleFormatted": null,
+        "subtitlePlaintext": null,
+        "descriptionFormatted": "",
+        "descriptionPlaintext": "",
+        "coverStyles": {},
+        "coverAltText": null,
+        "markedForPurgeAt": null,
+        "collectedByCurrentUser": false
+      },
+      "relationships": {
+        "category": {
+          "data": null
+        }
+      },
+      "meta": {
+        "partial": true
+      }
+    }
+  ]
+}
