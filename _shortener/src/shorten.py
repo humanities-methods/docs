@@ -100,7 +100,7 @@ def parse_texts(project_response):
 
 def current_targets(project_response):
     """Map the issue's project id and each text id to its current title,
-    subtitle and Manifold URL."""
+    subtitle and Manifold URL, and each text id to its category too."""
     project = project_response["data"]
     current = {
         project["id"]: {
@@ -113,6 +113,7 @@ def current_targets(project_response):
         current[text["id"]] = {
             "title": text["title"],
             "subtitle": text["subtitle"],
+            "category": text["category"],
             "target": text["target"],
         }
     return current
@@ -192,8 +193,9 @@ def unused_path(path, used_paths):
 
 
 def refresh_rows(rows, current):
-    """Update each row's title, subtitle and target from current_targets().
-    Paths never change; rows missing from Manifold keep their last values."""
+    """Update each row's title, subtitle, target and (for a text) category
+    from current_targets(). Paths never change; rows missing from Manifold
+    keep their last values."""
     return [row | current.get(row["manifold_id"], {}) for row in rows]
 
 

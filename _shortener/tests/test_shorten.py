@@ -410,13 +410,21 @@ def test_current_targets_maps_the_issue_project_to_its_manifold_page():
     }
 
 
-def test_current_targets_maps_each_text_to_its_reading_url():
+def test_current_targets_maps_each_text_to_its_reading_url_and_category():
     current = shorten.current_targets(load_fixture("project_issue_1.json"))
     assert current[METADATA_ID] == {
         "title": METADATA_TITLE,
         "subtitle": "Lisa M. Longenecker",
+        "category": "Peer Reviewed",
         "target": METADATA_TARGET,
     }
+
+
+def test_current_targets_gives_a_text_in_no_category_an_empty_one():
+    # So taking a text out of its category on Manifold empties links.csv's
+    # category column too, instead of leaving the old one there.
+    current = shorten.current_targets(load_fixture("project_issue_2.json"))
+    assert current["39cc1823-d1e5-4fc0-bd4a-bae44cd20f4f"]["category"] == ""
 
 
 def test_current_targets_covers_the_issue_and_all_8_texts():
@@ -900,6 +908,15 @@ def test_build_refreshes_links_csv_from_manifold(tmp_path, manifold):
     csv_path = tmp_path / "links.csv"
     stale = [issue_row(title="Old Title"), metadata_row(target=OLD_METADATA_TARGET)]
     shorten.write_links(csv_path, stale)
+    shorten.build(csv_path, tmp_path / "site")
+    assert shorten.read_links(csv_path) == [issue_row(), metadata_row()]
+
+
+def test_build_copies_a_category_set_on_manifold_to_links_csv(tmp_path, manifold):
+    # The COinS spans skip texts with no category, so fixing a text's
+    # category on Manifold has to reach links.csv.
+    csv_path = tmp_path / "links.csv"
+    shorten.write_links(csv_path, [issue_row(), metadata_row(category="")])
     shorten.build(csv_path, tmp_path / "site")
     assert shorten.read_links(csv_path) == [issue_row(), metadata_row()]
 
